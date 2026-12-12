@@ -107,3 +107,65 @@ describe('TC-F02 saved-product mutations', function () {
     sinon.assert.notCalled(productDelete);
   });
 });
+
+describe('TC-F03 saved-product list', function () {
+  const ids = { buyer: 'a'.repeat(24), seller: 'c'.repeat(24) };
+  const active = { _id: '1'.repeat(24), sellerId: ids.seller, title: 'Ceramic Mug', description: 'Mug', category: 'Ceramics', priceCents: 2500, status: 'active', createdAt: new Date('2026-12-01'), updatedAt: new Date('2026-12-01') };
+  const archived = { ...active, _id: '2'.repeat(24), title: 'Secret Archived Bowl', priceCents: 9900, status: 'archived' };
+  const missingId = '3'.repeat(24);
+  const relations = [
+    { userId: ids.buyer, productId: archived._id, createdAt: new Date('2026-12-04') },
+    { userId: ids.buyer, productId: active._id, createdAt: new Date('2026-12-03') },
+    { userId: ids.buyer, productId: missingId, createdAt: new Date('2026-12-02') },
+  ];
+  let previous, tokens;
+  before(function () {
+    previous = process.env.JWT_SECRET; process.env.JWT_SECRET = randomBytes(32).toString('hex');
+    tokens = Object.fromEntries(Object.entries(ids).map(([role, id]) => [role, jwt.sign({ id }, process.env.JWT_SECRET)]));
+  });
+  after(function () { if (previous === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = previous; });
+  beforeEach(function () {
+    sinon.stub(User, 'findById').callsFake(id => ({ select: () => lean({ _id: id, role: id === ids.seller ? 'seller' : 'buyer' }) }));
+  });
+  afterEach(function () { sinon.restore(); });
+  const list = (role, suffix = '') => {
+    const req = chai.request(app).get('/api/saved-products' + suffix);
+    return role ? req.set('Authorization', 'Bearer ' + tokens[role]) : req;
+  };
+
+  it('lists only my relationships, newest first, with one product batch read', async function () {
+    const sort = sinon.stub().returns(lean(relations));
+    const find = sinon.stub(SavedProduct, 'find').returns({ sort });
+    const products = sinon.stub(Product, 'find').returns(lean([active, archived]));
+    const byId = sinon.stub(Product, 'findById');
+    const res = await list('buyer');
+    expect(res.status).to.equal(200);
+    expect(find.firstCall.args[0]).to.deep.equal({ userId: ids.buyer });
+    expect(sort.firstCall.args[0]).to.deep.equal({ createdAt: -1, _id: -1 });
+    sinon.assert.calledOnce(products); sinon.assert.notCalled(byId);
+    expect(res.body.items.map(item => item.productId)).to.deep.equal([archived._id, active._id, missingId]);
+    expect(res.body.items[1].product.title).to.equal('Ceramic Mug');
+  });
+  it('returns null for archived and missing products without leaking their details', async function () {
+    sinon.stub(SavedProduct, 'find').returns({ sort: () => lean(relations) });
+    sinon.stub(Product, 'find').returns(lean([active, archived]));
+    const res = await list('buyer');
+    expect(res.body.items[0].product).to.equal(null);
+    expect(res.body.items[2].product).to.equal(null);
+    expect(JSON.stringify(res.body)).not.to.include('Secret Archived Bowl');
+    expect(JSON.stringify(res.body)).not.to.include('9900');
+  });
+  it('returns an empty list without reading products', async function () {
+    sinon.stub(SavedProduct, 'find').returns({ sort: () => lean([]) });
+    const products = sinon.stub(Product, 'find');
+    expect((await list('buyer')).body).to.deep.equal({ items: [] });
+    sinon.assert.notCalled(products);
+  });
+  it('rejects Guests, Sellers and query parameters before reading', async function () {
+    const find = sinon.stub(SavedProduct, 'find');
+    expect((await list(null)).status).to.equal(401);
+    expect((await list('seller')).status).to.equal(403);
+    expect((await list('buyer', '?userId=' + 'b'.repeat(24))).status).to.equal(400);
+    sinon.assert.notCalled(find);
+  });
+});

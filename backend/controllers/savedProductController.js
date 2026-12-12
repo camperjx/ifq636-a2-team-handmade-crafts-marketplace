@@ -1,4 +1,4 @@
-const { saveForBuyer, removeForBuyer } = require('../services/savedProducts');
+const { saveForBuyer, removeForBuyer, listForBuyer } = require('../services/savedProducts');
 
 const notFound = res => res.status(404).json({ code: 'PRODUCT_NOT_FOUND', message: 'This product is not available.' });
 
@@ -17,4 +17,10 @@ async function removeSavedProduct(req, res, next) {
   } catch (error) { return next(error); }
 }
 
-module.exports = { saveProduct, removeSavedProduct };
+async function listSavedProducts(req, res, next) {
+  try {
+    return res.json({ items: await listForBuyer(req.user._id) });
+  } catch (error) { return next(error); }
+}
+
+module.exports = { saveProduct, removeSavedProduct, listSavedProducts };
