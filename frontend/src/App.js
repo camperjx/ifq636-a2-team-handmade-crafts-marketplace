@@ -14,6 +14,7 @@ import OrderRequestForm from './pages/OrderRequestForm';
 import BuyerOrders from './pages/BuyerOrders';
 import SellerOrders from './pages/SellerOrders';
 import OrderDetail from './pages/OrderDetail';
+import SavedProducts from './pages/SavedProducts';
 import { useAuth } from './context/AuthContext';
 import { postLoginPath, roleHome } from './utils/roleHome';
 import './App.css';
@@ -38,6 +39,7 @@ export default function App() {
     <Route path="/products" element={<ProductCatalog />} />
     <Route path="/products/:id" element={<ProductDetail />} />
     <Route path="/products/:id/request" element={<ProtectedRoute><RoleRoute allowedRoles={['buyer']}><OrderRequestForm /></RoleRoute></ProtectedRoute>} />
+    <Route path="/saved-products" element={<ProtectedRoute><RoleRoute allowedRoles={['buyer']}><SavedProducts /></RoleRoute></ProtectedRoute>} />
     <Route path="/orders" element={<ProtectedRoute><RoleRoute allowedRoles={['buyer']}><BuyerOrders /></RoleRoute></ProtectedRoute>} />
     <Route path="/seller/orders" element={<ProtectedRoute><RoleRoute allowedRoles={['seller']}><SellerOrders /></RoleRoute></ProtectedRoute>} />
     <Route path="/orders/:id" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
