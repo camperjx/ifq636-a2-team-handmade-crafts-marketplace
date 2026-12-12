@@ -1,5 +1,6 @@
 // config/db.js
 const mongoose = require("mongoose");
+const AppConfig = require("./AppConfig");
 
 // Set strictQuery explicitly to suppress the warning
 //mongoose.set('strictQuery', true);
@@ -7,7 +8,7 @@ const mongoose = require("mongoose");
 const connectDB = async () => {
   try {
     mongoose.set('strictQuery', true);
-    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+    await mongoose.connect(AppConfig.load().mongoUri, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected successfully");
   } catch (error) {
     throw new Error('Database connection unavailable.');
