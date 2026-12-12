@@ -53,6 +53,15 @@ The update is conditional on the persisted `expectedStatus`. A stale or disallow
 
 An Order response contains `id`, `buyerId`, `sellerId`, `productId`, `productTitle`, `unitPriceCents`, `quantity`, `totalCents`, `status`, `createdAt` and `updatedAt`.
 
+## Saved products
+
+| Method / route | Access | Request body | Success |
+| --- | --- | --- | --- |
+| `PUT /api/saved-products/:productId` | Buyer | None or `{}` | `201 {item}` when new; `200 {item}` when already saved |
+| `DELETE /api/saved-products/:productId` | Buyer | None or `{}` | `204`, also when nothing was saved |
+
+An item contains `productId` and `savedAt`. The Buyer comes from the token; body fields, query parameters and malformed IDs return `400`, Guests `401` and Sellers `403`. Only an active product can be newly saved; otherwise the response is `404 PRODUCT_NOT_FOUND`. Saving again is safe and keeps one relationship; removing never deletes the Product. Responses are sent with `Cache-Control: no-store`.
+
 ## Errors and availability
 
 Errors contain `code` and `message`; validation errors can also contain a field-keyed `errors` object.
