@@ -1,6 +1,9 @@
 const Product = require('../models/Product');
 const { validateProductCreate, validateProductPatch } = require('../utils/productValidation');
 const { toProductDto } = require('../utils/productDto');
+const { CatalogueService } = require('../services/CatalogueService');
+
+const catalogue = new CatalogueService();
 
 const notFound = res => res.status(404).json({ code: 'PRODUCT_NOT_FOUND', message: 'This product is not available.' });
 const forbidden = res => res.status(403).json({ code: 'FORBIDDEN', message: 'You do not have access.' });
@@ -14,8 +17,10 @@ function validId(req, res) {
 }
 
 async function listProducts(req, res, next) {
+  const checked = catalogue.parseQuery(req.query);
+  if (!checked.ok) return invalid(res, checked.errors);
   try {
-    const products = await Product.find({ status: 'active' }).sort({ createdAt: -1, _id: -1 }).lean();
+    const products = await catalogue.search(checked.values);
     return res.json({ products: products.map(toProductDto) });
   } catch (error) { return next(error); }
 }
