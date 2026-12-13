@@ -27,6 +27,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/saved-products', require('./routes/savedProductRoutes'));
 app.use('/api', (req, res) => res.status(404).json({ code: 'API_NOT_FOUND', message: 'This API route does not exist.' }));
 
 if (production) {
@@ -76,6 +77,7 @@ async function start() {
   await require('./models/User').init();
   await require('./models/Product').init();
   await require('./models/Order').init();
+  await require('./models/SavedProduct').init();
   const server = app.listen(port, () => console.log('Server running on port ' + port));
   server.once('error', async () => {
     console.error('Server could not listen. Check the configured port and existing process.');
