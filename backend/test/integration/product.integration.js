@@ -136,8 +136,9 @@ const input = { title: 'Ceramic mug', description: 'Handmade mug', category: 'Ce
     expect(response.status).to.equal(200);expect(response.body.product.status).to.equal('archived');
     expect((await raw(product.id)).status).to.equal('archived');expect(await Product.countDocuments({sellerId:accounts.seller.id})).to.equal(count);
   });
-  it('P19 hides archived products even when query parameters ask for them', async function () {
-    const list=await call('get','?status=archived&sellerId='+accounts.seller.id);
+  it('P19 rejects archive-revealing query parameters and keeps archived products hidden', async function () {
+    expect((await call('get','?status=archived&sellerId='+accounts.seller.id)).status).to.equal(400);
+    const list=await call('get','');
     expect(list.body.products.some(row=>row.id===product.id)).to.equal(false);
     for(const user of [undefined,accounts.buyer,accounts.other]) expect((await call('get','/'+product.id,user)).status).to.equal(404);
   });

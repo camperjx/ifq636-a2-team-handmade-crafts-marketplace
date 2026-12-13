@@ -5,6 +5,14 @@ export async function listProducts(options = {}) {
   return response.data.products;
 }
 
+// Catalogue search: blank q is omitted; sort is always explicit.
+export async function searchProducts({ q = '', sort = 'newest' } = {}, options = {}) {
+  const keyword = q.trim();
+  const params = keyword ? { q: keyword, sort } : { sort };
+  const response = await api.get('/api/products', { ...options, params });
+  return response.data.products;
+}
+
 export async function listMyProducts(options = {}) {
   const response = await api.get('/api/products/mine', options);
   return response.data.products;

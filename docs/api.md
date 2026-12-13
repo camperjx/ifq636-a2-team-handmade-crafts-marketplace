@@ -17,7 +17,7 @@ Roles are `buyer` and `seller`; an omitted registration role defaults to `buyer`
 
 | Method / route | Access | Request body | Success |
 | --- | --- | --- | --- |
-| `GET /api/products` | Public | None | `200 {products}`; active listings |
+| `GET /api/products` | Public | None; optional query `q`, `sort` | `200 {products}`; active listings |
 | `GET /api/products/mine` | Seller | None | `200 {products}`; owned active and archived listings |
 | `GET /api/products/:id` | Public for active; owning Seller for archived | None | `200 {product}` |
 | `POST /api/products` | Seller | `title`, `description`, `category`, `priceCents` | `201 {product}` |
@@ -26,6 +26,8 @@ Roles are `buyer` and `seller`; an omitted registration role defaults to `buyer`
 Title, description and category are trimmed, nonempty strings with maximum lengths of 120, 2000 and 60 characters respectively. Prices are positive safe-integer AUD cents: `2500` represents AUD 25.00. Ownership, initial status, IDs and timestamps are server-controlled. Unsupported body fields are rejected.
 
 Products are created as `active`. Archiving is permanent through this API; archived records cannot be edited or reopened. They leave public reads but remain available to their owning Seller. Sending an Authorization header to a public Product route still requires that header to be valid.
+
+Catalogue search: `q` is optional and matches product titles as a literal, case-insensitive substring after trimming; it may contain at most 100 characters. `sort` is `newest` (default, newest first) or `price_asc` (lowest price first); products with the same value are ordered by ID. Any other query key, a repeated key or another sort value returns `400 VALIDATION_ERROR`.
 
 A Product response contains `id`, `sellerId`, `title`, `description`, `category`, `priceCents`, `status`, `createdAt` and `updatedAt`.
 

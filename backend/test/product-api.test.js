@@ -34,11 +34,32 @@ describe('S08 Product HTTP contracts (real routes, isolated database)', function
   const stubRead = value => sinon.stub(Product, 'findById').returns(lean(value));
   const dtoKeys = ['id','sellerId','title','description','category','priceCents','status','createdAt','updatedAt'].sort();
 
-  it('returns an explicit empty public list and never trusts query filters', async function () {
+  it('returns an explicit empty public list filtered to active products', async function () {
     const sort = sinon.stub().returns(lean([])); const find = sinon.stub(Product, 'find').returns({ sort });
-    const response = await call('get', '?status=archived&sellerId=' + ids.other);
+    const response = await call('get');
     expect(response.status).to.equal(200); expect(response.body).to.deep.equal({ products: [] });
     expect(find.firstCall.args[0]).to.deep.equal({ status: 'active' });
+  });
+  // A2 (TC-F01): A1 ignored unknown query keys; they are now rejected before any read.
+  for (const query of ['?status=archived&sellerId=' + 'b'.repeat(24), '?q=a&q=b', '?q[$ne]=x', '?sort=price_desc', '?q=' + 'm'.repeat(101)]) {
+    it('rejects the product list query ' + query.slice(0, 40) + ' without a read', async function () {
+      const find = sinon.stub(Product, 'find');
+      const response = await call('get', query);
+      expect(response.status).to.equal(400); expect(response.body.code).to.equal('VALIDATION_ERROR');
+      sinon.assert.notCalled(find);
+    });
+  }
+  it('searches active titles literally and sorts by price', async function () {
+    const sort = sinon.stub().returns(lean([product])); const find = sinon.stub(Product, 'find').returns({ sort });
+    const response = await call('get', '?q=' + encodeURIComponent(' mug ') + '&sort=price_asc');
+    expect(response.status).to.equal(200); expect(response.body.products).to.have.length(1);
+    expect(find.firstCall.args[0]).to.deep.equal({ status: 'active', title: { $regex: 'mug', $options: 'i' } });
+    expect(sort.firstCall.args[0]).to.deep.equal({ priceCents: 1, _id: 1 });
+  });
+  it('still rejects an invalid token on a search request', async function () {
+    const find = sinon.stub(Product, 'find');
+    expect((await call('get', '?q=mug', 'not-a-token')).status).to.equal(401);
+    sinon.assert.notCalled(find);
   });
   it('returns safe public product DTOs', async function () {
     sinon.stub(Product, 'find').returns({ sort: () => lean([{ ...product, __v: 2, password: 'private' }]) });

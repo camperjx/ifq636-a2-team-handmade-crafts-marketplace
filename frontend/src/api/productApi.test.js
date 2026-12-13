@@ -1,5 +1,5 @@
 import api from '../axiosConfig';
-import { archiveProduct, createProduct, getProduct, listMyProducts, listProducts, updateProduct } from './productApi';
+import { archiveProduct, createProduct, getProduct, listMyProducts, listProducts, searchProducts, updateProduct } from './productApi';
 
 jest.mock('../axiosConfig', () => ({ get: jest.fn(), post: jest.fn(), patch: jest.fn() }));
 beforeEach(() => jest.clearAllMocks());
@@ -29,4 +29,12 @@ test('whitelists create/update fields and sends archive as a single state change
   expect(api.patch).toHaveBeenLastCalledWith('/api/products/a', { priceCents: 3000 }, {});
   await archiveProduct('a');
   expect(api.patch).toHaveBeenLastCalledWith('/api/products/a', { status: 'archived' }, {});
+});
+test('TC-F01 searchProducts sends a trimmed keyword and an explicit sort only', async () => {
+  const signal = new AbortController().signal;
+  api.get.mockResolvedValue({ data: { products: [] } });
+  await searchProducts({ q: '  mug ', sort: 'price_asc' }, { signal });
+  expect(api.get).toHaveBeenLastCalledWith('/api/products', { signal, params: { q: 'mug', sort: 'price_asc' } });
+  await searchProducts({ q: '   ' });
+  expect(api.get).toHaveBeenLastCalledWith('/api/products', { params: { sort: 'newest' } });
 });
