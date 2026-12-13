@@ -31,3 +31,8 @@ test('restores role-appropriate request routes and normalises a single trailing 
   expect(postLoginPath('seller','/orders')).toBe('/seller/products');
   expect(postLoginPath('buyer','/orders/bad')).toBe('/products');
 });
+test('TC-F08 returns a Buyer, and only a Buyer, to the saved products page after sign-in', () => {
+  expect(postLoginPath('buyer', '/saved-products')).toBe('/saved-products');
+  expect(postLoginPath('buyer', '/saved-products/')).toBe('/saved-products');
+  expect(postLoginPath('seller', '/saved-products')).toBe('/seller/products');
+});

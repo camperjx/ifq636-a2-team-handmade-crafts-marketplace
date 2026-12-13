@@ -57,10 +57,13 @@ An Order response contains `id`, `buyerId`, `sellerId`, `productId`, `productTit
 
 | Method / route | Access | Request body | Success |
 | --- | --- | --- | --- |
+| `GET /api/saved-products` | Buyer | None | `200 {items}`; own saved products, newest saved first |
 | `PUT /api/saved-products/:productId` | Buyer | None or `{}` | `201 {item}` when new; `200 {item}` when already saved |
 | `DELETE /api/saved-products/:productId` | Buyer | None or `{}` | `204`, also when nothing was saved |
 
 An item contains `productId` and `savedAt`. The Buyer comes from the token; body fields, query parameters and malformed IDs return `400`, Guests `401` and Sellers `403`. Only an active product can be newly saved; otherwise the response is `404 PRODUCT_NOT_FOUND`. Saving again is safe and keeps one relationship; removing never deletes the Product. Responses are sent with `Cache-Control: no-store`.
+
+Each listed item contains `productId`, `savedAt` and `product`. `product` is the public Product response for an active product, or `null` when the product was archived or removed, so no earlier title, price or Seller details are returned.
 
 ## Errors and availability
 

@@ -4,7 +4,7 @@ export function postLoginPath(role, requested) {
   requested = requested.replace(/\/$/, '');
   const allowed = ['/products', '/profile'];
   if (role === 'seller') allowed.push('/seller/products', '/seller/products/new', '/seller/orders');
-  if (role === 'buyer') allowed.push('/orders');
+  if (role === 'buyer') allowed.push('/orders', '/saved-products');
   const detail = /^\/products\/[a-f\d]{24}$/i.test(requested);
   const edit = role === 'seller' && /^\/seller\/products\/[a-f\d]{24}\/edit$/i.test(requested);
   const order = /^\/orders\/[a-f\d]{24}$/i.test(requested);

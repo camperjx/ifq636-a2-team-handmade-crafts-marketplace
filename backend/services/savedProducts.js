@@ -1,6 +1,7 @@
 // Function module (not counted as an OOP class). Holds model objects so tests can stub them.
 const SavedProduct = require('../models/SavedProduct');
 const Product = require('../models/Product');
+const { toSavedItemDto } = require('../utils/savedProductDto');
 
 const toItem = relation => ({ productId: String(relation.productId), savedAt: relation.createdAt });
 const isSaveDuplicate = error => error?.code === 11000 && Boolean(error.keyPattern?.userId && error.keyPattern?.productId);
@@ -25,4 +26,12 @@ async function removeForBuyer(userId, productId) {
   await SavedProduct.deleteOne({ userId, productId });
 }
 
-module.exports = { saveForBuyer, removeForBuyer };
+async function listForBuyer(userId) {
+  const relations = await SavedProduct.find({ userId }).sort({ createdAt: -1, _id: -1 }).lean();
+  if (!relations.length) return [];
+  const products = await Product.find({ _id: { $in: relations.map(relation => relation.productId) } }).lean();
+  const byId = new Map(products.map(product => [String(product._id), product]));
+  return relations.map(relation => toSavedItemDto(relation, byId.get(String(relation.productId))));
+}
+
+module.exports = { saveForBuyer, removeForBuyer, listForBuyer };

@@ -6,7 +6,7 @@ A React, Express and MongoDB application with Buyer and Seller accounts. Sellers
 
 This is the independent IFQ636 Assignment 2 repository. Its baseline is [Assignment 1](https://github.com/camperjx/handmade-crafts-marketplace-ifq636-a1) release `v1.0.1` (`eb46c0c77082bd5d84b5136b31250ecaecc30391`). The original A1 authorship and development history remain available in the linked A1 repository. This code is an imported baseline; A2 feature work starts after the import. The planned epics are:
 
-- **EP05 Product search and saved products**
+- **EP05 Product search and saved products**: everyone can search active product titles and sort by Newest or Price: low to high on `/products`; Buyers save products from the catalogue and review or remove them at `/saved-products`. Archived or removed products appear only as "Product no longer available".
 - **EP06 Simple order notifications**: planned separately; not implemented by the EP05 changes.
 
 Each feature is delivered on a feature branch through a reviewed pull request. GitHub Actions runs the backend, frontend and integration checks on every pull request to `main`.
@@ -50,7 +50,7 @@ Open http://localhost:3000. The development frontend proxies API requests to `12
 
 Production uses one Express origin for the built frontend and `/api` routes. The server resolves `backend/.env` and `frontend/build` relative to its own directory; existing process environment takes precedence. Startup connects to MongoDB and initializes models before accepting requests.
 
-Buyer pages include `/products`, `/products/:id/request` and `/orders`. Seller pages include `/seller/products`, `/seller/products/new` and `/seller/orders`. Both roles can use `/profile` and read their related `/orders/:id` records. API permissions are enforced independently of frontend navigation.
+Buyer pages include `/products`, `/products/:id/request`, `/orders` and `/saved-products`. Seller pages include `/seller/products`, `/seller/products/new` and `/seller/orders`. Both roles can use `/profile` and read their related `/orders/:id` records. API permissions are enforced independently of frontend navigation.
 
 See the [API reference](docs/api.md) for routes, request fields, permissions and error rules.
 

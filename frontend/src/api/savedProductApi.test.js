@@ -1,5 +1,5 @@
 import api from '../axiosConfig';
-import { removeSavedProduct, saveProduct } from './savedProductApi';
+import { listSavedProducts, removeSavedProduct, saveProduct } from './savedProductApi';
 
 jest.mock('../axiosConfig', () => ({ get: jest.fn(), put: jest.fn(), delete: jest.fn() }));
 beforeEach(() => jest.clearAllMocks());
@@ -17,4 +17,9 @@ test('TC-F02 remove uses DELETE on the same path and never reports a failed call
   expect(api.delete).toHaveBeenCalledWith(`/api/saved-products/${id}`, {});
   const failure = new Error('offline'); api.delete.mockRejectedValueOnce(failure);
   await expect(removeSavedProduct(id)).rejects.toBe(failure);
+});
+test('TC-F03 list unwraps the saved items', async () => {
+  api.get.mockResolvedValue({ data: { items: [{ productId: id, savedAt: '2026-12-04T09:00:00Z', product: null }] } });
+  expect(await listSavedProducts()).toEqual([{ productId: id, savedAt: '2026-12-04T09:00:00Z', product: null }]);
+  expect(api.get).toHaveBeenCalledWith('/api/saved-products', {});
 });

@@ -35,7 +35,7 @@ if (production) {
   const frontendPaths = [
     '/', '/login', '/register', '/profile', '/products',
     '/seller/products', '/seller/products/new',
-    '/orders', '/seller/orders',
+    '/orders', '/seller/orders', '/saved-products',
     /^\/products\/[a-f\d]{24}\/?$/i,
     /^\/products\/[a-f\d]{24}\/request\/?$/i,
     /^\/orders\/[a-f\d]{24}\/?$/i,
