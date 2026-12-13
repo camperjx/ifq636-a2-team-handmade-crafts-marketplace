@@ -2,6 +2,15 @@
 
 A React, Express and MongoDB application with Buyer and Seller accounts. Sellers publish, update and archive handmade products. Buyers browse active listings and submit requests; the related Seller accepts, rejects or completes each request. Data and historical order prices persist in MongoDB.
 
+## Assignment 2
+
+This is the independent IFQ636 Assignment 2 repository. Its baseline is [Assignment 1](https://github.com/camperjx/handmade-crafts-marketplace-ifq636-a1) release `v1.0.1` (`eb46c0c77082bd5d84b5136b31250ecaecc30391`). The original A1 authorship and development history remain available in the linked A1 repository. This code is an imported baseline; A2 feature work starts after the import. The planned epics are:
+
+- **EP05 Product search and saved products**
+- **EP06 Simple order notifications**: planned separately; not implemented by the EP05 changes.
+
+Each feature is delivered on a feature branch through a reviewed pull request. GitHub Actions runs the backend, frontend and integration checks on every pull request to `main`.
+
 ## Setup
 
 Use Node.js 22, as specified in `.nvmrc`. From the repository root:
@@ -69,7 +78,16 @@ npm test --prefix backend
 CI=true npm test --prefix frontend -- --watchAll=false --runInBand
 ```
 
-Database integration checks require separate test configuration and explicit opt-in. Optional browser and Postman checks also require their local tools and inputs; these are not production dependencies.
+A2 integration tests use a dedicated `hm_a2_test` MongoDB database; CI starts a temporary one automatically. To run them locally against your own test database:
+
+```sh
+export RUN_A2_DB_TESTS=1
+export A2_TEST_MONGO_URI=mongodb://127.0.0.1:27017/hm_a2_test
+export A2_TEST_JWT_SECRET="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))')"
+npm run test:a2:integration --prefix backend
+```
+
+The A1 database integration checks require separate test configuration and explicit opt-in. Optional browser and Postman checks also require their local tools and inputs; these are not production dependencies.
 
 ## Known limitations
 

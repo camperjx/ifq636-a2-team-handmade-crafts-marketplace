@@ -5,9 +5,11 @@ const fs = require('fs');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const connectDB = require('./config/db');
+const AppConfig = require('./config/AppConfig');
 dotenv.config({ path: path.join(__dirname, '.env') });
+const config = AppConfig.load();
 const app = express();
-const production = process.env.NODE_ENV === 'production';
+const production = config.production;
 const buildDir = path.resolve(__dirname, '../frontend/build');
 
 if (!production) app.use(cors());
@@ -65,9 +67,8 @@ app.use((error, req, res, next) => {
   return res.status(500).json({ code: 'SERVER_ERROR', message: 'We could not complete this request. Please try again.' });
 });
 async function start() {
-  if (!process.env.MONGO_URI || !process.env.JWT_SECRET) throw new Error('Missing required server configuration.');
-  const port = Number(process.env.PORT || 5001);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid port.');
+  config.assertServerReady();
+  const { port } = config;
   if (production && !fs.existsSync(path.join(buildDir, 'index.html'))) {
     throw new Error('Production frontend build is missing.');
   }
