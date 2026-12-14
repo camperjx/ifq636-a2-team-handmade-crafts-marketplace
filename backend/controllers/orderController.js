@@ -1,7 +1,9 @@
 const Order = require('../models/Order');
-const Product = require('../models/Product');
+const OrderService = require('../services/OrderService');
+const orders = new OrderService();
+function serviceError(res, { status, ...body }) { return res.status(status).json(body); }
 const { toOrderDto } = require('../utils/orderDto');
-const { validId, positiveMoney, canTransition, validateOrderCreate, validateOrderStatus } = require('../utils/orderValidation');
+const { validId, canTransition, validateOrderCreate, validateOrderStatus } = require('../utils/orderValidation');
 const invalid = (res, errors) => res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Please check the highlighted fields.', errors });
 const missing = res => res.status(404).json({ code: 'ORDER_NOT_FOUND', message: 'This request was not found.' });
 const forbidden = res => res.status(403).json({ code: 'FORBIDDEN', message: 'You do not have access to this request.' });
@@ -20,16 +22,12 @@ async function createOrder(req, res, next) {
   const checked = validateOrderCreate(req.body);
   if (!checked.ok) return invalid(res, checked.errors);
   try {
-    const product = await Product.findById(checked.values.productId).lean();
-    if (!product) return res.status(404).json({ code: 'PRODUCT_NOT_FOUND', message: 'This product is not available.' });
-    if (product.status !== 'active') return res.status(409).json({ code: 'PRODUCT_STATE_CONFLICT', message: 'This product is archived and cannot receive new requests.' });
-    const totalCents = product.priceCents * checked.values.quantity;
-    if (!positiveMoney(product.priceCents) || !positiveMoney(totalCents)) return invalid(res, { quantity: 'This quantity produces an unsupported total.' });
-    const order = await Order.create({ buyerId: req.user._id, sellerId: product.sellerId, productId: product._id,
-      productTitle: product.title, unitPriceCents: product.priceCents, quantity: checked.values.quantity, totalCents, status: 'pending' });
-    return res.status(201).json({ order: toOrderDto(order) });
+    const result = await orders.createOrder(req.user._id, checked.values);
+    if (result.error) return serviceError(res, result.error);
+    return res.status(201).json({ order: toOrderDto(result.order) });
   } catch (error) { return next(error); }
 }
+
 function listBy(field) {
   return async (req, res, next) => {
     if (!noQuery(req, res)) return;
