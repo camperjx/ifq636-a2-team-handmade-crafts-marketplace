@@ -78,6 +78,8 @@ async function start() {
   await require('./models/Product').init();
   await require('./models/Order').init();
   await require('./models/SavedProduct').init();
+  await require('./models/Notification').init();
+  require('./bootstrap/registerNotifications').registerNotifications();
   const server = app.listen(port, () => console.log('Server running on port ' + port));
   server.once('error', async () => {
     console.error('Server could not listen. Check the configured port and existing process.');

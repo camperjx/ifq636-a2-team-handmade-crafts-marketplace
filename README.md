@@ -91,6 +91,9 @@ The A1 database integration checks require separate test configuration and expli
 
 ## Known limitations
 
+Order notifications are best effort: the Order is saved first, then the notification is attempted in the same request. A notification failure does not undo the Order and is not retried or backfilled. A process crash after the Order write can also leave a missing notification. The Order page remains the source of truth. Refresh only reads stored notifications.
+
+
 - Requests do not take payment or reserve inventory. Cancellation, refunds and reopening are not implemented.
 - There is no server-side JWT revocation or general version protocol for concurrent Product edits.
 - Order creation is not serialized with an overlapping Product update or archive.
