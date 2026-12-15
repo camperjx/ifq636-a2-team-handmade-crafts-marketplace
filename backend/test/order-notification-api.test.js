@@ -39,3 +39,31 @@ describe('TC-F04 notification-aware Order HTTP contracts', function () {
     product.returns(lean({ status: 'archived' })); expect((await create()).status).to.equal(409); sinon.assert.notCalled(write);
   });
 });
+
+describe('TC-F05 status notifications preserve HTTP contracts',function(){
+  let previous,tokens,stop,read,update,write;
+  before(function(){previous=process.env.JWT_SECRET;process.env.JWT_SECRET=randomBytes(32).toString('hex');tokens=Object.fromEntries(['buyer','seller','other'].map(role=>[role,jwt.sign({id:ids[role]},process.env.JWT_SECRET)]));stop=registerNotifications();});
+  after(function(){stop();if(previous===undefined)delete process.env.JWT_SECRET;else process.env.JWT_SECRET=previous;});
+  beforeEach(function(){
+    sinon.stub(User,'findById').callsFake(id=>({select:()=>lean({_id:id,role:id===ids.buyer?'buyer':'seller'})}));
+    read=sinon.stub(Order,'findById').returns(lean(order));update=sinon.stub(Order,'findOneAndUpdate');write=sinon.stub(Notification,'create').resolves({});
+  });
+  afterEach(()=>sinon.restore());
+  const patch=(role,body,id=ids.order)=>chai.request(app).patch('/api/orders/'+id+'/status').set('Authorization','Bearer '+tokens[role]).send(body);
+  for(const [from,to]of[['pending','accepted'],['pending','rejected'],['accepted','completed']])it('notifies the Buyer for '+to,async function(){
+    read.returns(lean({...order,status:from}));update.returns(lean({...order,status:to}));
+    expect((await patch('seller',{status:to,expectedStatus:from})).status).to.equal(200);
+    expect(write.firstCall.args[0]).to.include({recipientId:ids.buyer,dedupeKey:`${ids.order}:${to}`,status:to});
+  });
+  it('does not notify for wrong roles, invalid IDs, ownership, invalid body or stale state',async function(){
+    expect((await patch('buyer',{status:'accepted',expectedStatus:'pending'})).status).to.equal(403);
+    expect((await patch('seller',{},'bad')).status).to.equal(400);
+    expect((await patch('other',{})).status).to.equal(403);expect((await patch('seller',{})).status).to.equal(400);
+    update.returns(lean(null));read.onSecondCall().returns(lean({...order,status:'rejected'}));
+    expect((await patch('seller',{status:'accepted',expectedStatus:'pending'})).status).to.equal(409);sinon.assert.notCalled(write);
+  });
+  it('returns 200 and the updated Order if notification storage fails',async function(){
+    update.returns(lean({...order,status:'accepted'}));write.rejects(new Error('private'));sinon.stub(console,'error');
+    const res=await patch('seller',{status:'accepted',expectedStatus:'pending'});expect(res.status).to.equal(200);expect(res.body.order.status).to.equal('accepted');
+  });
+});
