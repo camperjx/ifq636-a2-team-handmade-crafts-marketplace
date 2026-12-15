@@ -1,8 +1,16 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
-const { positiveMoney } = require('../utils/orderValidation');
+const { positiveMoney, canTransition, validateOrderStatus } = require('../utils/orderValidation');
 const { orderEvents } = require('../events/OrderEvents');
 const SAFE_ERROR_NAMES = new Set(['Error', 'ValidationError', 'MongoServerError', 'MongoNetworkError', 'MongooseError']);
+
+const owns = (user, order) => user.role === 'seller' && String(user._id) === String(order.sellerId);
+function statusFailure(kind, errors) {
+  if (kind === 'missing') return { error: { status:404, code:'ORDER_NOT_FOUND', message:'This request was not found.' } };
+  if (kind === 'forbidden') return { error: { status:403, code:'FORBIDDEN', message:'You do not have access to this request.' } };
+  if (kind === 'invalid') return { error: { status:400, code:'VALIDATION_ERROR', message:'Please check the highlighted fields.', errors } };
+  return { error: { status:409, code:'ORDER_STATE_CONFLICT', message:'This request changed or the action is not allowed. Reload the latest request.' } };
+}
 class OrderService {
   #orders;
   #products;
@@ -26,6 +34,30 @@ class OrderService {
       productTitle: product.title, unitPriceCents: product.priceCents, quantity: values.quantity, totalCents, status: 'pending' });
     await this.#publishAfterCommit('order.created', order);
     return { order };
+  }
+
+  async updateStatus(seller, orderId, body) {
+    // A1 order of checks: existence, ownership, body, expected state, CAS.
+    const order = await this.#orders.findById(orderId).lean();
+    if (!order) return statusFailure('missing');
+    if (!owns(seller, order)) return statusFailure('forbidden');
+    const checked = validateOrderStatus(body);
+    if (!checked.ok) return statusFailure('invalid', checked.errors);
+    const { status, expectedStatus } = checked.values;
+    if (order.status !== expectedStatus || !canTransition(expectedStatus, status)) return statusFailure('conflict');
+    const updated = await this.#orders.findOneAndUpdate(
+      { _id:orderId, sellerId:seller._id, status:expectedStatus },
+      { $set:{ status } }, { new:true, runValidators:true }
+    ).lean();
+    if (updated) {
+      await this.#publishAfterCommit('order.status_changed', updated);
+      return { order:updated };
+    }
+    // A losing CAS never publishes, even if the later read sees a new status.
+    const current = await this.#orders.findById(orderId).lean();
+    if (!current) return statusFailure('missing');
+    if (!owns(seller, current)) return statusFailure('forbidden');
+    return statusFailure('conflict');
   }
   async #publishAfterCommit(event, order) {
     try { await this.#events.publish(event, { order }); }

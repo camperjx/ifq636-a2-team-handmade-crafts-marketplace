@@ -38,3 +38,50 @@ describe('TC-F04 Order Facade creation boundary', function () {
     expect((await service.createOrder(order.buyerId, { productId: product._id, quantity: 1 })).order).to.equal(order);
   });
 });
+
+describe('TC-F05 Order Facade conditional transitions', function () {
+  let orders, events, service, logger;
+  const seller = { _id:order.sellerId, role:'seller' };
+  beforeEach(function () {
+    orders = { findById:sinon.stub().returns(lean(order)), findOneAndUpdate:sinon.stub() };
+    events = { publish:sinon.stub().resolves() }; logger = { error:sinon.spy() };
+    service = new OrderService({ orderModel:orders, events, logger });
+  });
+  for (const [from,to] of [['pending','accepted'],['pending','rejected'],['accepted','completed']]) {
+    it('notifies only after '+from+' to '+to+' commits', async function () {
+      orders.findById.returns(lean({ ...order,status:from }));
+      const updated = { ...order,status:to }; orders.findOneAndUpdate.returns(lean(updated));
+      expect((await service.updateStatus(seller,order._id,{ status:to,expectedStatus:from })).order).to.equal(updated);
+      expect(orders.findOneAndUpdate.firstCall.args).to.deep.equal([{ _id:order._id,sellerId:seller._id,status:from },{ $set:{ status:to } },{ new:true,runValidators:true }]);
+      sinon.assert.callOrder(orders.findOneAndUpdate,events.publish);
+      sinon.assert.calledWithExactly(events.publish,'order.status_changed',{ order:updated });
+    });
+  }
+  it('preserves existence/ownership/body/state validation order', async function () {
+    orders.findById.returns(lean(null)); expect((await service.updateStatus(seller,order._id,{})).error.status).to.equal(404);
+    orders.findById.returns(lean(order));
+    expect((await service.updateStatus({ _id:'e'.repeat(24),role:'seller' },order._id,{})).error.status).to.equal(403);
+    expect((await service.updateStatus(seller,order._id,{})).error.status).to.equal(400);
+    expect((await service.updateStatus(seller,order._id,{ status:'completed',expectedStatus:'pending' })).error.status).to.equal(409);
+    expect((await service.updateStatus(seller,order._id,{ status:'completed',expectedStatus:'accepted' })).error.status).to.equal(409);
+    sinon.assert.notCalled(orders.findOneAndUpdate); sinon.assert.notCalled(events.publish);
+  });
+  for (const [label,current,status] of [['missing',null,404],['other owner',{ ...order,sellerId:'e'.repeat(24) },403],['stale',{ ...order,status:'rejected' },409]]) {
+    it('does not publish when the CAS loses and re-read is '+label,async function () {
+      orders.findById.onFirstCall().returns(lean(order)); orders.findById.onSecondCall().returns(lean(current));
+      orders.findOneAndUpdate.returns(lean(null));
+      expect((await service.updateStatus(seller,order._id,{ status:'accepted',expectedStatus:'pending' })).error.status).to.equal(status);
+      sinon.assert.notCalled(events.publish);
+    });
+  }
+  it('keeps an update successful if notification publishing fails',async function () {
+    const updated={ ...order,status:'accepted' };orders.findOneAndUpdate.returns(lean(updated));events.publish.rejects(new Error('offline'));
+    expect((await service.updateStatus(seller,order._id,{ status:'accepted',expectedStatus:'pending' })).order).to.equal(updated);
+    sinon.assert.calledOnce(logger.error);
+  });
+  it('propagates a failed database CAS without publishing',async function () {
+    const failure=new Error('db');orders.findOneAndUpdate.returns({ lean:async()=>{throw failure;} });
+    let caught;try{await service.updateStatus(seller,order._id,{ status:'accepted',expectedStatus:'pending' });}catch(e){caught=e;}
+    expect(caught).to.equal(failure);sinon.assert.notCalled(events.publish);
+  });
+});

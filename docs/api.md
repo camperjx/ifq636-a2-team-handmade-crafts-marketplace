@@ -80,3 +80,7 @@ Errors contain `code` and `message`; validation errors can also contain a field-
 | `500` | Safe service failure; do not infer whether a write committed |
 
 `GET /api/health` is public and uncached. It returns `200` when the database driver is connected and `503` otherwise, without exposing credentials or configuration.
+
+## Order notification side effects (EP06)
+
+After a successful new Order, the application attempts to save one Seller notification. After a successful conditional accepted/rejected/completed update, it attempts one Buyer notification. Rejected requests and failed CAS operations create no notification. Order writes and notification writes are separate; a notification failure or process crash can leave a committed Order without a message. There is no automatic retry, replay, backfill or historical migration. Order success responses and saved price/title snapshots remain unchanged. Refresh reads stored notifications; the Order page is authoritative.
