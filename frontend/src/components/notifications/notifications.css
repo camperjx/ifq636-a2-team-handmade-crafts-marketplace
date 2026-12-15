@@ -1,0 +1,7 @@
+/* CSS for notification with status */
+.notification-list { display: grid; gap: 16px; }
+.notification-row { display: flex; justify-content: space-between; gap: 24px; padding: 24px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--forest); border-radius: 14px; }
+.notification-row.is-read { background: var(--paper); border-left-color: var(--line); }
+.notification-row h2 { font-size: 24px; margin: 8px 0; }
+.notification-row .actions { align-items: center; flex-shrink: 0; }
+.notification-state { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--forest); }

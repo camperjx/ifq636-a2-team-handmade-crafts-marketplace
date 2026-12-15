@@ -11,5 +11,16 @@ class MongoNotificationAdapter {
       throw error;
     }
   }
+  // On read side: every query is filtered by recipient //
+  findForRecipient(recipientId) {
+    return this.#model.find({ recipientId }).sort({ createdAt: -1, _id: -1 }).lean();
+  }
+  // First write works : readAt is only set while still null //
+  async markReadIfUnread(id, recipientId, now) {
+    const updated = await this.#model.findOneAndUpdate(
+      { _id: id, recipientId, readAt: null }, { $set: {readAt: now } }, { new: true }
+    ).lean();
+    return updated || this.#model.findOne({ _id: id, recipientId }).lean();
+  }
 }
 module.exports = MongoNotificationAdapter;
