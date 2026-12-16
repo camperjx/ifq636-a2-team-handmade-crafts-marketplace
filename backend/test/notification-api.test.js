@@ -68,5 +68,12 @@ describe('TC-F06 notification read API', function () {
     expect((await markRead(id, seller, { readAt: '2022-01-01' })).status).to.equal(400);
     expect(stored.readAt).to.equal(null);
   });
+
+    it('returns a safe 500 when the database fails', async function () {
+    Notification.find.throws(new Error('private db error'));
+    const res = await chai.request(app).get('/api/notifications').set('Authorization', seller);
+    expect(res.status).to.equal(500);
+    expect(JSON.stringify(res.body)).not.to.include('private');
+  });
 });
  
