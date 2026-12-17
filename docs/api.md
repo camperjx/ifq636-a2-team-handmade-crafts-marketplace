@@ -65,16 +65,31 @@ An item contains `productId` and `savedAt`. The Buyer comes from the token; body
 
 Each listed item contains `productId`, `savedAt` and `product`. `product` is the public Product response for an active product, or `null` when the product was archived or removed, so no earlier title, price or Seller details are returned.
 
+## Notifications
+
+| Method / route | Access | Request body | Success |
+| --- | --- | --- | --- |
+| `GET /api/notifications` | Buyer or Seller | None | `200 {notifications}`; own notifications, newest first |
+| `PATCH /api/notifications/:id/read` | Recipient Buyer or Seller | None or `{}` | `200 {notification}` |
+
+The recipient comes from the token. Marking as read sets `readAt` only the first time; repeating it returns the original `readAt`. Opening the linked request does not mark a notification read.
+
+A notification contains `id`, `orderId`, `type`, `status`, `title`, `message`, `createdAt` and `readAt` (`null` while unread). `title` and `message` come from fixed server templates.
+
+Query parameters and body fields return `400`, a malformed ID `400 INVALID_NOTIFICATION_ID`, Guests `401` and other roles `403`. 
+
+A missing notification and another account's notification both return `404 NOTIFICATION_NOT_FOUND`. Responses are sent with `Cache-Control: no-store`.
+
 ## Errors and availability
 
 Errors contain `code` and `message`; validation errors can also contain a field-keyed `errors` object.
 
 | HTTP status | Meaning / representative codes |
 | --- | --- |
-| `400` | Invalid fields, JSON or IDs: `VALIDATION_ERROR`, `INVALID_PRODUCT_ID`, `INVALID_ORDER_ID` |
+| `400` | Invalid fields, JSON or IDs: `VALIDATION_ERROR`, `INVALID_PRODUCT_ID`, `INVALID_ORDER_ID`, `INVALID_NOTIFICATION_ID` |
 | `401` | Missing, invalid or expired authentication; unavailable account or incorrect login credentials |
 | `403` | Wrong role, unrelated ownership or unavailable persisted role |
-| `404` | Missing/inaccessible Product, absent Order or unknown API route |
+| `404` | Missing/inaccessible Product, missing or another account's notification, absent Order or unknown API route |
 | `409` | Duplicate email, archived Product action or stale/illegal Order transition |
 | `413` | Request body exceeds the accepted size |
 | `500` | Safe service failure; do not infer whether a write committed |

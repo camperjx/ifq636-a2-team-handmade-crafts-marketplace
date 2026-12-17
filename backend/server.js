@@ -28,6 +28,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/saved-products', require('./routes/savedProductRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes')); //Add notification routes //
 app.use('/api', (req, res) => res.status(404).json({ code: 'API_NOT_FOUND', message: 'This API route does not exist.' }));
 
 if (production) {
@@ -35,7 +36,7 @@ if (production) {
   const frontendPaths = [
     '/', '/login', '/register', '/profile', '/products',
     '/seller/products', '/seller/products/new',
-    '/orders', '/seller/orders', '/saved-products',
+    '/orders', '/seller/orders', '/saved-products', '/notifications',
     /^\/products\/[a-f\d]{24}\/?$/i,
     /^\/products\/[a-f\d]{24}\/request\/?$/i,
     /^\/orders\/[a-f\d]{24}\/?$/i,
