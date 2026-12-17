@@ -65,4 +65,16 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --prefix backend
       - run: echo "A2_TEST_JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-      - run: npm run test:a2:integration --prefix backend
+      - run: npm run test:a2:integration --prefix backend 
+  dispatch-deployment:
+    needs: [backend, frontend, integration]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: a2-dispatch
+    steps:
+      - name: Request private rollout
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_DISPATCH_TOKEN }}
+        run: |
+          gh workflow run deploy.yml --repo camperjx/ifq636-a2-deploy --ref main -f sha="$GITHUB_SHA"
+          echo "Deployment requested for $GITHUB_SHA"
